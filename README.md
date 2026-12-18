@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="96" alt="Stardive logo"></p>
+
 # Stardive for Android
 
 Tell your Android phone what to do, and watch it happen. A port of [Stardive](https://github.com/DanielOu1208/stardive) (iOS).
@@ -20,6 +22,10 @@ what it is doing, with Stop, and Cancel during the 3-second countdown before any
 Changes for Android: a `back` action and "go back" local command (Android has a universal Back);
 the prompt says Android; Apple Speech fallback is dropped (Soniox is required); the iOS debug server and
 test harness are not ported.
+
+## Download
+
+Every push builds `stardive.apk` in GitHub Actions: open the latest run under **Actions** and download the `stardive-apk` artifact. Pushing a tag like `v0.1.0` also attaches it to a GitHub Release. (Debug-signed, so you can sideload it, but each build has its own signing key.)
 
 ## Build
 
