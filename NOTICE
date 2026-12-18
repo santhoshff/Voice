@@ -1,0 +1,8 @@
+Stardive for Android
+Copyright 2026 Daniel Ou (original iOS app), with the Android port added.
+
+This is a port of Stardive (https://github.com/DanielOu1208/stardive), licensed under the Apache
+License 2.0 (see LICENSE). The turn logic, prompt, parser, risk gate and speech handling are
+ported from its Swift sources. The iOS app's on-phone runner (iCTRL, OpenMinis, Apache 2.0) is
+replaced here by an Android accessibility service, so no iCTRL code is included.
+Stardive isn't affiliated with or endorsed by OpenAI.

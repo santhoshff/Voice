@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stardive</string>
+    <string name="a11y_description">Lets Stardive read the screen and tap, type and swipe for you while a voice session is running. It sees everything on screen, so use it only with a session you started.</string>
+</resources>
