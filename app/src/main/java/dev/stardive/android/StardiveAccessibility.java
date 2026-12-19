@@ -6,6 +6,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -32,6 +35,8 @@ import java.util.concurrent.TimeUnit;
  */
 public final class StardiveAccessibility extends AccessibilityService implements Phone {
     static volatile StardiveAccessibility instance;
+    /** Whether screenshots go to the model; off for text-only models. */
+    volatile boolean sendImages = true;
     Overlay overlay;
     private float density = 1;
 
@@ -57,14 +62,15 @@ public final class StardiveAccessibility extends AccessibilityService implements
         double width = getResources().getDisplayMetrics().widthPixels / density;
         double height = getResources().getDisplayMetrics().heightPixels / density;
         AccessibilityNodeInfo root = getRootInActiveWindow();
+        List<Rect> secret = new ArrayList<>();
         List<ElementList.Node> roots = new ArrayList<>();
         String app = "";
         if (root != null) {
             app = String.valueOf(root.getPackageName());
-            ElementList.Node n = convert(root, new int[] {0}, 0);
+            ElementList.Node n = convert(root, new int[] {0}, 0, secret);
             if (n != null) roots.add(n);
         }
-        byte[] jpeg = includeImage ? screenshot(width, height) : null;
+        byte[] jpeg = includeImage && sendImages ? screenshot(width, height, secret) : null;
         return new Observation(jpeg, width, height, ElementList.from(roots, width, height), app, keyboardUp());
     }
 
@@ -73,11 +79,12 @@ public final class StardiveAccessibility extends AccessibilityService implements
         return false;
     }
 
-    private ElementList.Node convert(AccessibilityNodeInfo info, int[] count, int depth) {
+    private ElementList.Node convert(AccessibilityNodeInfo info, int[] count, int depth, List<Rect> secret) {
         if (info == null || ++count[0] > 1500 || depth > 60) return null;
         ElementList.Node n = new ElementList.Node();
         Rect r = new Rect();
         info.getBoundsInScreen(r);
+        if (info.isPassword() && info.isVisibleToUser()) secret.add(new Rect(r));
         n.x = r.left / density; n.y = r.top / density;
         n.width = r.width() / density; n.height = r.height() / density;
         n.visible = info.isVisibleToUser();
@@ -91,7 +98,7 @@ public final class StardiveAccessibility extends AccessibilityService implements
         if ((n.kind.equals("Switch") || n.kind.equals("CheckBox")) && !label.isEmpty()) label += info.isChecked() ? " (on)" : " (off)";
         n.label = label;
         for (int i = 0; i < info.getChildCount(); i++) {
-            ElementList.Node child = convert(info.getChild(i), count, depth + 1);
+            ElementList.Node child = convert(info.getChild(i), count, depth + 1, secret);
             if (child != null) n.children.add(child);
         }
         return n;
@@ -110,7 +117,7 @@ public final class StardiveAccessibility extends AccessibilityService implements
     }
 
     /** A JPEG at one pixel per dp, or null when the screen cannot be captured (a secure window). */
-    private byte[] screenshot(final double width, final double height) throws Exception {
+    private byte[] screenshot(final double width, final double height, final List<Rect> secret) throws Exception {
         final Object[] box = new Object[1];
         final CountDownLatch done = new CountDownLatch(1);
         Executor direct = new Executor() { @Override public void execute(Runnable r) { r.run(); } };
@@ -120,8 +127,13 @@ public final class StardiveAccessibility extends AccessibilityService implements
                     Bitmap hardware = Bitmap.wrapHardwareBuffer(result.getHardwareBuffer(), result.getColorSpace());
                     result.getHardwareBuffer().close();
                     if (hardware != null) {
-                        Bitmap soft = hardware.copy(Bitmap.Config.ARGB_8888, false);
+                        Bitmap soft = hardware.copy(Bitmap.Config.ARGB_8888, true);
                         hardware.recycle();
+                        // Password fields are blacked out before the picture leaves the phone.
+                        Canvas canvas = new Canvas(soft);
+                        Paint black = new Paint();
+                        black.setColor(Color.BLACK);
+                        for (Rect hidden : secret) canvas.drawRect(hidden, black);
                         Bitmap scaled = Bitmap.createScaledBitmap(soft, (int) Math.round(width), (int) Math.round(height), true);
                         ByteArrayOutputStream out = new ByteArrayOutputStream();
                         scaled.compress(Bitmap.CompressFormat.JPEG, 50, out);

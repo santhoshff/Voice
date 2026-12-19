@@ -32,7 +32,7 @@ Every push builds `stardive.apk` in GitHub Actions: open the latest run under **
 No Gradle needed. With a JDK, `aapt`, `dalvik-exchange`, `zipalign`, `apksigner` and an `android.jar` (API 34):
 
     ANDROID_JAR=/path/to/android.jar ./build.sh     # writes stardive.apk, signed with a debug key
-    ./test.sh                                       # 20 tests of the core, plain JVM, JUnit 4
+    ./test.sh                                       # 29 tests of the core, plain JVM, JUnit 4
 
 Install: `adb install stardive.apk` (Android 11+, API 30).
 
@@ -40,15 +40,24 @@ Install: `adb install stardive.apk` (Android 11+, API 30).
 
 1. Open Stardive, then **Turn on Stardive in Accessibility settings** and enable it. (On Android 13+ a sideloaded app is
    "restricted": open App info → ⋮ → *Allow restricted settings* first.)
-2. Enter your [OpenRouter](https://openrouter.ai/settings/keys) and [Soniox](https://console.soniox.com/) keys and Save.
+2. Pick an AI provider and model (see below), enter its API key and your [Soniox](https://console.soniox.com/) key, then Save. **Test the model** checks the key and model before you rely on them.
 3. Tap **Talk**, allow the microphone, leave the app and speak.
+
+## Choosing the model
+
+Any of these, with your own key for that provider: OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek, Groq, Mistral,
+xAI, or a custom OpenAI-compatible `https://` address. **Choose from the provider's models** lists what your key can use, or
+type a name. Add an optional backup model, and turn off **Send screenshots** for text-only models. With OpenRouter and the
+model left empty you get the original default (DeepSeek, then GPT as backup). Each provider's key is stored separately,
+encrypted with the Android Keystore. What changed after reviewing mobilerun 1.0 is in [docs/MOBILERUN_ANALYSIS.md](docs/MOBILERUN_ANALYSIS.md).
 
 ## Privacy and safety
 
 - A model decides the taps. It can do anything you can do by touching the phone, makes mistakes, and text on screen can
   mislead it. The countdown checks control names; it is not a guarantee. Don't leave it unattended.
-- Your speech goes to Soniox; what you said, a screenshot and the on-screen text go to OpenRouter. No Stardive server.
-  Password fields are never read, and windows that block screenshots are sent as text only.
+- Your speech goes to Soniox; what you said, a screenshot and the on-screen text go to the provider you chose. No Stardive server.
+  Password fields are never read and are blacked out of screenshots; windows that block screenshots are sent as text only.
+  A custom address receives your key, so use only one you trust (https only).
 - The accessibility service sees everything on screen; the app only acts during a session you started.
 
 ## Known limits
@@ -57,5 +66,5 @@ Install: `adb install stardive.apk` (Android 11+, API 30).
   gestures, screenshots, the overlay and the microphone path need a real-phone check.
 - The element list is built from Android's accessibility tree, which differs per app; apps that draw their own UI
   (games, some Flutter/Canvas screens) expose little, and the model then relies on the screenshot and `tap_xy`.
-- Default models are the iOS app's (DeepSeek V4.1 Flash, GPT-6.1 Terra fallback) via OpenRouter.
+- Not every model follows the action format well; vision-capable models do best. Use **Test the model** first.
 - Soniox replay after a dropped connection is simpler than the iOS version: the pending utterance is flushed and streaming resumes.

@@ -13,6 +13,7 @@ import android.media.MediaRecorder;
 import android.os.IBinder;
 import dev.stardive.core.ActionModel;
 import dev.stardive.core.AgentLoop;
+import dev.stardive.core.ModelChoice;
 import dev.stardive.core.Models;
 import dev.stardive.core.Status;
 
@@ -42,17 +43,20 @@ public final class SessionService extends Service {
                 .addAction(new Notification.Action.Builder(null, "Stop", stop).build()).setOngoing(true).build();
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
 
-        Prefs prefs = new Prefs(this);
-        String openRouter = prefs.get("openrouter"), soniox = prefs.get("soniox");
+        Settings settings = new Settings(this);
+        ModelChoice choice = settings.load();
+        String modelKey = settings.apiKey(choice.provider), soniox = settings.sonioxKey();
         final StardiveAccessibility phone = StardiveAccessibility.instance;
         if (phone == null) { fail("Turn on Stardive under Accessibility settings first."); return START_NOT_STICKY; }
-        if (openRouter == null) { fail("Add your OpenRouter API key first."); return START_NOT_STICKY; }
+        if (choice.problem() != null) { fail(choice.problem()); return START_NOT_STICKY; }
+        if (modelKey == null && !choice.provider.keyOptional) { fail("Add your " + choice.provider.name + " API key first."); return START_NOT_STICKY; }
         if (soniox == null) { fail("Add your Soniox API key first."); return START_NOT_STICKY; }
 
         problem = "";
         running = this;
         active = true;
-        ActionModel model = Models.standard(openRouter);
+        phone.sendImages = choice.screenshots;
+        ActionModel model = Models.create(choice, modelKey == null ? "" : modelKey);
         phone.overlay.show(new Runnable() {
             @Override public void run() { stopSelf(); }
         }, new Runnable() {

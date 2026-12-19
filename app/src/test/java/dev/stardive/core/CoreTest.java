@@ -87,14 +87,14 @@ public class CoreTest {
         final List<Action> got = new ArrayList<>();
         String sse = ": keepalive\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"tap 1\\nta\"}}]}\n\n"
                 + "data: {\"choices\":[{\"delta\":{\"content\":\"p 2\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n";
-        Models.Chat.read(new BufferedReader(new StringReader(sse)), new ActionModel.Sink() {
+        Models.read(new BufferedReader(new StringReader(sse)), new ActionModel.Sink() {
             @Override public void action(Action a) { got.add(a); }
         }, new Cancellation(), Long.MAX_VALUE);
         assertEquals(Arrays.asList(Action.tap(1), Action.tap(2)), got);
     }
 
     @Test public void requestBodyIsValidJson() {
-        Object body = Json.parse(new Models.Chat("k", "m", Arrays.asList("p"), 1).body(new ModelRequest("say \"x\"\n",
+        Object body = Json.parse(new Models.Chat("https://x/chat/completions", "k", "m", null, "max_tokens", 1, 1).body(new ModelRequest("say \"x\"\n",
                 new Observation(new byte[] {1, 2}, 400, 800, new ArrayList<ScreenElement>(), "", false),
                 new ArrayList<CompletedStep>(), false)));
         assertTrue(body instanceof java.util.Map);
